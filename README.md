@@ -1,8 +1,8 @@
 # A5
 ## Authors
-Names: [student names here]
+Names: Kazuha Mo (32722706) and Wanke Hou (56389780)
 
-Emails: [student emails here]
+Emails: kazuhak@uci.edu, wankeh@uci.edu
 
 Note: the README template uses the word "app" to mean the "website" OR "mobile app" you build for this project.
 
