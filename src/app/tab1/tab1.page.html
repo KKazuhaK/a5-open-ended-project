@@ -1,0 +1,52 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>My Fridge</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-searchbar
+    [(ngModel)]="ingredientQuery"
+    placeholder="Add an ingredient"
+    aria-label="Search ingredients">
+  </ion-searchbar>
+
+  <div class="suggestions" *ngIf="suggestions.length">
+    <ion-button
+      *ngFor="let name of suggestions"
+      size="small"
+      fill="outline"
+      (click)="addIngredient(name)">
+      {{ name }}
+    </ion-button>
+  </div>
+
+  <div class="chips">
+    <app-ingredient-chip
+      *ngFor="let name of fridge"
+      [name]="name"
+      [removable]="true"
+      (remove)="removeIngredient($event)">
+    </app-ingredient-chip>
+  </div>
+
+  <ion-button expand="block" class="find-button" [disabled]="loading || !fridge.length" (click)="findRecipes()">
+    <ion-spinner *ngIf="loading" name="crescent"></ion-spinner>
+    <span *ngIf="!loading">Find recipes</span>
+  </ion-button>
+  <ion-text color="danger" *ngIf="error"><p>{{ error }}</p></ion-text>
+
+  <section *ngIf="exactMatches.length">
+    <h2>All ingredients match</h2>
+    <app-recipe-card *ngFor="let recipe of exactMatches" [recipe]="recipe"></app-recipe-card>
+  </section>
+  <section *ngIf="closeMatches.length">
+    <h2>Missing one ingredient</h2>
+    <app-recipe-card *ngFor="let recipe of closeMatches" [recipe]="recipe"></app-recipe-card>
+  </section>
+  <app-empty-state
+    *ngIf="!loading && !exactMatches.length && !closeMatches.length"
+    title="Start with your fridge"
+    message="Add ingredients, then find meals you can make.">
+  </app-empty-state>
+</ion-content>

@@ -1,0 +1,19 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>
+      Discover
+    </ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-searchbar [(ngModel)]="query" placeholder="Search by recipe name" (ionInput)="search()"></ion-searchbar>
+  <ion-segment scrollable>
+    <ion-segment-button *ngFor="let category of categories" [value]="category" (click)="browse(category)">
+      <ion-label>{{ category }}</ion-label>
+    </ion-segment-button>
+  </ion-segment>
+  <ion-spinner *ngIf="loading" name="crescent"></ion-spinner>
+  <app-recipe-card *ngFor="let recipe of recipes" [recipe]="recipe"></app-recipe-card>
+  <app-empty-state *ngIf="!loading && !recipes.length" title="Discover meals" message="Search a name or choose a category."></app-empty-state>
+</ion-content>

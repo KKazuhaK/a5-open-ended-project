@@ -1,0 +1,29 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>
+      Mine
+    </ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-segment [(ngModel)]="segment">
+    <ion-segment-button value="favorites"><ion-label>Favorites</ion-label></ion-segment-button>
+    <ion-segment-button value="mine"><ion-label>My Versions</ion-label></ion-segment-button>
+  </ion-segment>
+
+  <ng-container *ngIf="segment === 'favorites'">
+    <app-recipe-card *ngFor="let recipe of favorites" [recipe]="recipe"></app-recipe-card>
+    <app-empty-state *ngIf="!favorites.length" title="No favorites" message="Save a recipe from its detail page."></app-empty-state>
+  </ng-container>
+
+  <ng-container *ngIf="segment === 'mine'">
+    <ion-card *ngFor="let recipe of myRecipes" [routerLink]="['/mine/edit', recipe.id]">
+      <ion-card-header>
+        <ion-card-title>{{ recipe.title }}</ion-card-title>
+        <ion-card-subtitle>{{ recipe.rating }} / 5</ion-card-subtitle>
+      </ion-card-header>
+    </ion-card>
+    <app-empty-state *ngIf="!myRecipes.length" title="No improved recipes" message="Create a version from a recipe detail page."></app-empty-state>
+  </ng-container>
+</ion-content>
