@@ -35,3 +35,103 @@
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
 @import "@ionic/angular/css/palettes/dark.system.css";
+
+/*
+ * Component-level overrides of Ionic's defaults
+ * ----------------------------------------------------------------------------
+ * Tokens live in theme/variables.scss. This section reshapes the stock Ionic
+ * components: cookbook title font, large radii, and tap targets big enough to
+ * hit with the side of a hand while cooking.
+ */
+
+ion-title,
+h1,
+h2,
+h3 {
+  font-family: var(--app-font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+ion-title {
+  font-size: 1.25rem;
+}
+
+ion-toolbar {
+  --border-width: 0;
+  --padding-top: 4px;
+  --padding-bottom: 4px;
+}
+
+ion-button {
+  --border-radius: var(--app-radius-md);
+  --padding-start: 18px;
+  --padding-end: 18px;
+  --box-shadow: none;
+  min-height: var(--app-tap-target);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+ion-button[size='small'] {
+  min-height: 40px;
+  --border-radius: var(--app-radius-sm);
+}
+
+ion-card {
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-card);
+  border: 1px solid var(--ion-border-color);
+  overflow: hidden;
+  margin: 12px 16px;
+}
+
+ion-card-title {
+  font-family: var(--app-font-display);
+  font-size: 1.15rem;
+}
+
+ion-item {
+  --border-radius: var(--app-radius-md);
+  --min-height: var(--app-tap-target);
+  --padding-start: 16px;
+}
+
+ion-chip {
+  border-radius: var(--app-radius-md);
+  min-height: 40px;
+  font-weight: 500;
+}
+
+ion-searchbar {
+  --border-radius: var(--app-radius-md);
+  --box-shadow: none;
+  padding-inline: 12px;
+}
+
+ion-tab-bar {
+  --border: 1px solid var(--ion-border-color);
+  height: 62px;
+}
+
+ion-tab-button {
+  --padding-top: 6px;
+  --padding-bottom: 6px;
+}
+
+/* Visible keyboard focus everywhere; thicker still in high-contrast mode. */
+:focus-visible {
+  outline: var(--app-outline-width) solid var(--ion-color-secondary);
+  outline-offset: 2px;
+}
+
+/* Respect the system "reduce motion" setting. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
