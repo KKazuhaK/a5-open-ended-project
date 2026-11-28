@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'io.ionic.starter',
-  appName: 'a5-scaffold',
+  appId: 'edu.uci.in4matx133.cookingassistant',
+  appName: 'Cooking Assistant',
   webDir: 'www'
 };
 
