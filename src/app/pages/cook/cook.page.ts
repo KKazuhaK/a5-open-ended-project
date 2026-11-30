@@ -1,0 +1,208 @@
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ActivatedRoute, RouterModule } from '@angular/router';
+import { IonicModule } from '@ionic/angular/lazy';
+import { MealApiService } from '../../services/meal-api.service';
+import { StorageService } from '../../services/storage.service';
+import { CookFeedbackService } from '../../services/cook-feedback.service';
+import { Recipe } from '../../models/recipe';
+import { AppHeaderComponent } from '../../components/app-header/app-header.component';
+import { StepTimerComponent } from '../../components/step-timer/step-timer.component';
+
+/** Below this horizontal travel a drag is treated as a tap, not a swipe. */
+const SWIPE_THRESHOLD_PX = 60;
+
+/**
+ * Cooking mode: one step per screen.
+ *
+ * Design brief: the cook's hands are wet or greasy and the phone is propped up
+ * across the counter. So there is one instruction at a time in large type, the
+ * next/previous controls are full-width buttons rather than small arrows, and
+ * the screen is held awake for as long as this page is open.
+ */
+@Component({
+  selector: 'app-cook',
+  standalone: true,
+  imports: [CommonModule, IonicModule, RouterModule, AppHeaderComponent, StepTimerComponent],
+  template: `
+    <app-header
+      [title]="recipe ? recipe.title : 'Cooking'"
+      [backHref]="'/recipe/' + recipeId"
+      [showSettings]="false"></app-header>
+
+    <ion-content
+      class="cook"
+      (touchstart)="onTouchStart($event)"
+      (touchend)="onTouchEnd($event)">
+      <ng-container *ngIf="recipe; else loadingTpl">
+        <ion-progress-bar
+          [value]="(stepIndex + 1) / steps.length"
+          aria-hidden="true"></ion-progress-bar>
+
+        <div class="step-wrap">
+          <p class="counter">Step {{ stepIndex + 1 }} of {{ steps.length }}</p>
+
+          <!--
+            The live region carries the whole step so VoiceOver reads the new
+            instruction when the cook moves on, without them hunting for it.
+          -->
+          <div class="step" role="region" aria-live="polite" aria-atomic="true">
+            <p>Step {{ stepIndex + 1 }} of {{ steps.length }}: {{ steps[stepIndex] }}</p>
+          </div>
+
+          <app-step-timer
+            *ngIf="stepMinutes !== undefined"
+            [minutes]="stepMinutes"
+            [stepIndex]="stepIndex"></app-step-timer>
+        </div>
+      </ng-container>
+
+      <ng-template #loadingTpl>
+        <div class="loading">
+          <ion-spinner *ngIf="!error" name="crescent" aria-label="Loading recipe"></ion-spinner>
+          <ion-text color="danger" *ngIf="error"><p>{{ error }}</p></ion-text>
+        </div>
+      </ng-template>
+    </ion-content>
+
+    <ion-footer *ngIf="recipe">
+      <ion-toolbar>
+        <div class="nav">
+          <ion-button
+            fill="outline"
+            [disabled]="stepIndex === 0"
+            (click)="previous()"
+            aria-label="Previous step">
+            <ion-icon slot="start" name="chevron-back" aria-hidden="true"></ion-icon>
+            Back
+          </ion-button>
+          <ion-button
+            *ngIf="stepIndex < steps.length - 1"
+            (click)="next()"
+            aria-label="Next step">
+            Next
+            <ion-icon slot="end" name="chevron-forward" aria-hidden="true"></ion-icon>
+          </ion-button>
+          <ion-button
+            *ngIf="stepIndex === steps.length - 1"
+            color="secondary"
+            [routerLink]="['/recipe', recipeId]"
+            aria-label="Finish cooking">
+            Finish
+            <ion-icon slot="end" name="checkmark" aria-hidden="true"></ion-icon>
+          </ion-button>
+        </div>
+        <p class="hint">Swipe left or right to move between steps.</p>
+      </ion-toolbar>
+    </ion-footer>
+  `,
+  styles: [`
+    .step-wrap { padding: 20px 20px 32px; }
+    .counter {
+      font-size: 0.9rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ion-color-primary);
+      font-weight: 700;
+      margin: 8px 0 4px;
+    }
+    .step p {
+      font-size: 1.45rem;
+      line-height: 1.5;
+      margin: 0 0 24px;
+    }
+    .nav {
+      display: flex;
+      gap: 12px;
+      padding: 4px 12px 0;
+    }
+    .nav ion-button { flex: 1; }
+    .hint {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--ion-color-medium);
+      margin: 4px 0 2px;
+    }
+    .loading { display: grid; place-items: center; padding: 48px 16px; }
+  `]
+})
+export class CookPage implements OnInit, OnDestroy {
+  recipeId = '';
+  recipe?: Recipe;
+  steps: string[] = [];
+  stepIndex = 0;
+  error = '';
+
+  private touchStartX?: number;
+
+  constructor(
+    private route: ActivatedRoute,
+    private api: MealApiService,
+    private storage: StorageService,
+    private feedback: CookFeedbackService
+  ) {}
+
+  async ngOnInit(): Promise<void> {
+    this.recipeId = this.route.snapshot.paramMap.get('id') ?? '';
+    if (!this.recipeId) {
+      this.error = 'No recipe to cook.';
+      return;
+    }
+    try {
+      // An improved recipe lives only in IndexedDB; anything else comes from
+      // the API layer, which serves its own cache first so a recipe already
+      // opened once still cooks with no network.
+      this.recipe = this.recipeId.startsWith('my-')
+        ? await this.storage.myRecipes.get(this.recipeId)
+        : await this.api.lookup(this.recipeId);
+      if (!this.recipe) throw new Error('Recipe not found.');
+      this.steps = this.recipe.steps.length ? this.recipe.steps : ['No steps for this recipe.'];
+    } catch (error) {
+      this.error = error instanceof Error ? error.message : 'Could not load this recipe.';
+    }
+  }
+
+  /** Ionic lifecycle: the screen stays on only while this page is showing. */
+  ionViewDidEnter(): void {
+    void this.feedback.keepAwake(true);
+  }
+
+  ionViewWillLeave(): void {
+    void this.feedback.keepAwake(false);
+  }
+
+  ngOnDestroy(): void {
+    void this.feedback.keepAwake(false);
+  }
+
+  /** Minutes mentioned in the current step, if any. */
+  get stepMinutes(): number | undefined {
+    const step = this.steps[this.stepIndex];
+    return step ? this.api.getStepDurationMinutes(step) : undefined;
+  }
+
+  next(): void {
+    if (this.stepIndex < this.steps.length - 1) this.stepIndex++;
+  }
+
+  previous(): void {
+    if (this.stepIndex > 0) this.stepIndex--;
+  }
+
+  onTouchStart(event: TouchEvent): void {
+    this.touchStartX = event.changedTouches[0]?.clientX;
+  }
+
+  /**
+   * Swiping is a shortcut, never the only way through: with VoiceOver on, iOS
+   * takes single-finger swipes for focus navigation, so the Back / Next
+   * buttons stay the primary control.
+   */
+  onTouchEnd(event: TouchEvent): void {
+    if (this.touchStartX === undefined) return;
+    const deltaX = (event.changedTouches[0]?.clientX ?? this.touchStartX) - this.touchStartX;
+    this.touchStartX = undefined;
+    if (Math.abs(deltaX) < SWIPE_THRESHOLD_PX) return;
+    deltaX < 0 ? this.next() : this.previous();
+  }
+}

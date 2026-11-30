@@ -12,7 +12,7 @@ const routes: Routes = [
   },
   {
     path: 'cook/:id',
-    loadComponent: () => import('./pages/cook-placeholder/cook-placeholder.page').then(m => m.CookPlaceholderPage)
+    loadComponent: () => import('./pages/cook/cook.page').then(m => m.CookPage)
   },
   {
     path: 'settings',
