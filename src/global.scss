@@ -135,3 +135,38 @@ ion-tab-button {
     transition-duration: 0.001ms !important;
   }
 }
+
+/*
+ * Timer alert flash
+ * ----------------------------------------------------------------------------
+ * Injected by CookFeedbackService. It is the visual half of the three-channel
+ * timer alert, so it stays useful when sound and vibration are both off.
+ * aria-hidden: the spoken announcement comes from the live region instead.
+ */
+.app-timer-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  pointer-events: none;
+  opacity: 0;
+  background: var(--ion-color-secondary);
+}
+
+.app-timer-flash.is-flashing {
+  animation: app-timer-flash 0.4s ease-in-out 4;
+}
+
+@keyframes app-timer-flash {
+  0%,
+  100% { opacity: 0; }
+  50% { opacity: 0.55; }
+}
+
+/* Reduced motion: hold a steady wash instead of a strobe. */
+@media (prefers-reduced-motion: reduce) {
+  .app-timer-flash.is-flashing {
+    animation: none !important;
+    opacity: 0.4;
+    transition: opacity 0.3s linear;
+  }
+}

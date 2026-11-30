@@ -1,10 +1,4 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>
-      Discover
-    </ion-title>
-  </ion-toolbar>
-</ion-header>
+<app-header title="Discover"></app-header>
 
 <ion-content [fullscreen]="true">
   <ion-searchbar [(ngModel)]="query" placeholder="Search by recipe name" (ionInput)="search()"></ion-searchbar>

@@ -15,6 +15,10 @@ const routes: Routes = [
     loadComponent: () => import('./pages/cook-placeholder/cook-placeholder.page').then(m => m.CookPlaceholderPage)
   },
   {
+    path: 'settings',
+    loadComponent: () => import('./pages/settings/settings.page').then(m => m.SettingsPage)
+  },
+  {
     path: '',
     loadChildren: () => import('./tabs/tabs.module').then(m => m.TabsPageModule)
   }
