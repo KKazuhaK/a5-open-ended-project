@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular/lazy';
 import { AppHeaderComponent } from '../../components/app-header/app-header.component';
@@ -13,12 +13,13 @@ import { CookFeedbackService } from '../../services/cook-feedback.service';
     <app-header title="Settings" backHref="/tabs/fridge" [showSettings]="false"></app-header>
 
     <ion-content class="ion-padding">
+      @if (settings(); as current) {
       <ion-list inset="true" lines="full">
         <ion-list-header>Reading</ion-list-header>
 
         <ion-item>
           <ion-toggle
-            [checked]="settings.largeText"
+            [checked]="current.largeText"
             (ionChange)="update({ largeText: $any($event).detail.checked })">
             <ion-label>
               <h2>Large text</h2>
@@ -29,7 +30,7 @@ import { CookFeedbackService } from '../../services/cook-feedback.service';
 
         <ion-item>
           <ion-toggle
-            [checked]="settings.highContrast"
+            [checked]="current.highContrast"
             (ionChange)="update({ highContrast: $any($event).detail.checked })">
             <ion-label>
               <h2>High contrast</h2>
@@ -42,7 +43,7 @@ import { CookFeedbackService } from '../../services/cook-feedback.service';
 
         <ion-item>
           <ion-toggle
-            [checked]="settings.sound"
+            [checked]="current.sound"
             (ionChange)="update({ sound: $any($event).detail.checked })">
             <ion-label>
               <h2>Sound</h2>
@@ -53,7 +54,7 @@ import { CookFeedbackService } from '../../services/cook-feedback.service';
 
         <ion-item>
           <ion-toggle
-            [checked]="settings.haptics"
+            [checked]="current.haptics"
             (ionChange)="update({ haptics: $any($event).detail.checked })">
             <ion-label>
               <h2>Vibration</h2>
@@ -62,6 +63,7 @@ import { CookFeedbackService } from '../../services/cook-feedback.service';
           </ion-toggle>
         </ion-item>
       </ion-list>
+      }
 
       <ion-button expand="block" fill="outline" (click)="preview()">
         Test the timer alert
@@ -74,6 +76,13 @@ import { CookFeedbackService } from '../../services/cook-feedback.service';
     </ion-content>
   `,
   styles: [`
+    /* Let the explanatory lines wrap: they are what large text is for.
+       The label is slotted into ion-toggle's shadow DOM, so the wrapping has
+       to be set on the exposed part, not on ion-label itself. */
+    ion-toggle::part(label) {
+      white-space: normal;
+    }
+    ion-item { --padding-top: 8px; --padding-bottom: 8px; }
     .note {
       color: var(--ion-color-medium);
       font-size: 0.9rem;
@@ -83,19 +92,20 @@ import { CookFeedbackService } from '../../services/cook-feedback.service';
   `]
 })
 export class SettingsPage implements OnInit {
-  settings: Settings = { largeText: false, highContrast: false, sound: true, haptics: true };
+  private readonly settingsService = inject(SettingsService);
+  private readonly feedback = inject(CookFeedbackService);
 
-  constructor(
-    private settingsService: SettingsService,
-    private feedback: CookFeedbackService
-  ) {}
+  // Undefined until the stored values are read: an ion-toggle created with
+  // the wrong `checked` keeps showing it, so the list waits rather than
+  // rendering defaults and correcting them.
+  readonly settings = signal<Settings | undefined>(undefined);
 
   async ngOnInit(): Promise<void> {
-    this.settings = await this.settingsService.get();
+    this.settings.set(await this.settingsService.get());
   }
 
   async update(patch: Partial<Settings>): Promise<void> {
-    this.settings = await this.settingsService.set(patch);
+    this.settings.set(await this.settingsService.set(patch));
   }
 
   /** Lets the user feel the alert while standing still, before they cook. */

@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { IonicModule } from '@ionic/angular/lazy';
@@ -19,6 +19,9 @@ const SWIPE_THRESHOLD_PX = 60;
  * across the counter. So there is one instruction at a time in large type, the
  * next/previous controls are full-width buttons rather than small arrows, and
  * the screen is held awake for as long as this page is open.
+ *
+ * State is held in signals because the app runs without zone.js: values that
+ * arrive from an await would otherwise never reach the view.
  */
 @Component({
   selector: 'app-cook',
@@ -26,7 +29,7 @@ const SWIPE_THRESHOLD_PX = 60;
   imports: [CommonModule, IonicModule, RouterModule, AppHeaderComponent, StepTimerComponent],
   template: `
     <app-header
-      [title]="recipe ? recipe.title : 'Cooking'"
+      [title]="recipe()?.title ?? 'Cooking'"
       [backHref]="'/recipe/' + recipeId"
       [showSettings]="false"></app-header>
 
@@ -34,67 +37,66 @@ const SWIPE_THRESHOLD_PX = 60;
       class="cook"
       (touchstart)="onTouchStart($event)"
       (touchend)="onTouchEnd($event)">
-      <ng-container *ngIf="recipe; else loadingTpl">
-        <ion-progress-bar
-          [value]="(stepIndex + 1) / steps.length"
-          aria-hidden="true"></ion-progress-bar>
+      @if (recipe(); as loaded) {
+        <ion-progress-bar [value]="progress()" aria-hidden="true"></ion-progress-bar>
 
         <div class="step-wrap">
-          <p class="counter">Step {{ stepIndex + 1 }} of {{ steps.length }}</p>
+          <p class="counter">Step {{ stepIndex() + 1 }} of {{ steps().length }}</p>
 
           <!--
             The live region carries the whole step so VoiceOver reads the new
             instruction when the cook moves on, without them hunting for it.
           -->
           <div class="step" role="region" aria-live="polite" aria-atomic="true">
-            <p>Step {{ stepIndex + 1 }} of {{ steps.length }}: {{ steps[stepIndex] }}</p>
+            <p>Step {{ stepIndex() + 1 }} of {{ steps().length }}: {{ currentStep() }}</p>
           </div>
 
-          <app-step-timer
-            *ngIf="stepMinutes !== undefined"
-            [minutes]="stepMinutes"
-            [stepIndex]="stepIndex"></app-step-timer>
+          @if (stepMinutes(); as minutes) {
+            <app-step-timer [minutes]="minutes" [stepIndex]="stepIndex()"></app-step-timer>
+          }
         </div>
-      </ng-container>
-
-      <ng-template #loadingTpl>
+      } @else {
         <div class="loading">
-          <ion-spinner *ngIf="!error" name="crescent" aria-label="Loading recipe"></ion-spinner>
-          <ion-text color="danger" *ngIf="error"><p>{{ error }}</p></ion-text>
+          @if (error()) {
+            <ion-text color="danger"><p>{{ error() }}</p></ion-text>
+          } @else {
+            <ion-spinner name="crescent" aria-label="Loading recipe"></ion-spinner>
+          }
         </div>
-      </ng-template>
+      }
     </ion-content>
 
-    <ion-footer *ngIf="recipe">
-      <ion-toolbar>
-        <div class="nav">
-          <ion-button
-            fill="outline"
-            [disabled]="stepIndex === 0"
-            (click)="previous()"
-            aria-label="Previous step">
-            <ion-icon slot="start" name="chevron-back" aria-hidden="true"></ion-icon>
-            Back
-          </ion-button>
-          <ion-button
-            *ngIf="stepIndex < steps.length - 1"
-            (click)="next()"
-            aria-label="Next step">
-            Next
-            <ion-icon slot="end" name="chevron-forward" aria-hidden="true"></ion-icon>
-          </ion-button>
-          <ion-button
-            *ngIf="stepIndex === steps.length - 1"
-            color="secondary"
-            [routerLink]="['/recipe', recipeId]"
-            aria-label="Finish cooking">
-            Finish
-            <ion-icon slot="end" name="checkmark" aria-hidden="true"></ion-icon>
-          </ion-button>
-        </div>
-        <p class="hint">Swipe left or right to move between steps.</p>
-      </ion-toolbar>
-    </ion-footer>
+    @if (recipe()) {
+      <ion-footer>
+        <ion-toolbar>
+          <div class="nav">
+            <ion-button
+              fill="outline"
+              [disabled]="stepIndex() === 0"
+              (click)="previous()"
+              aria-label="Previous step">
+              <ion-icon slot="start" name="chevron-back" aria-hidden="true"></ion-icon>
+              Back
+            </ion-button>
+            @if (stepIndex() < steps().length - 1) {
+              <ion-button (click)="next()" aria-label="Next step">
+                Next
+                <ion-icon slot="end" name="chevron-forward" aria-hidden="true"></ion-icon>
+              </ion-button>
+            } @else {
+              <ion-button
+                color="secondary"
+                [routerLink]="['/recipe', recipeId]"
+                aria-label="Finish cooking">
+                Finish
+                <ion-icon slot="end" name="checkmark" aria-hidden="true"></ion-icon>
+              </ion-button>
+            }
+          </div>
+          <p class="hint">Swipe left or right to move between steps.</p>
+        </ion-toolbar>
+      </ion-footer>
+    }
   `,
   styles: [`
     .step-wrap { padding: 20px 20px 32px; }
@@ -127,38 +129,47 @@ const SWIPE_THRESHOLD_PX = 60;
   `]
 })
 export class CookPage implements OnInit, OnDestroy {
+  private readonly route = inject(ActivatedRoute);
+  private readonly api = inject(MealApiService);
+  private readonly storage = inject(StorageService);
+  private readonly feedback = inject(CookFeedbackService);
+
   recipeId = '';
-  recipe?: Recipe;
-  steps: string[] = [];
-  stepIndex = 0;
-  error = '';
+  readonly recipe = signal<Recipe | undefined>(undefined);
+  readonly steps = signal<string[]>([]);
+  readonly stepIndex = signal(0);
+  readonly error = signal('');
+
+  readonly currentStep = computed(() => this.steps()[this.stepIndex()] ?? '');
+  readonly progress = computed(() =>
+    this.steps().length ? (this.stepIndex() + 1) / this.steps().length : 0
+  );
+  /** Minutes mentioned in the current step, if any. */
+  readonly stepMinutes = computed(() => {
+    const step = this.currentStep();
+    return step ? this.api.getStepDurationMinutes(step) : undefined;
+  });
 
   private touchStartX?: number;
-
-  constructor(
-    private route: ActivatedRoute,
-    private api: MealApiService,
-    private storage: StorageService,
-    private feedback: CookFeedbackService
-  ) {}
 
   async ngOnInit(): Promise<void> {
     this.recipeId = this.route.snapshot.paramMap.get('id') ?? '';
     if (!this.recipeId) {
-      this.error = 'No recipe to cook.';
+      this.error.set('No recipe to cook.');
       return;
     }
     try {
       // An improved recipe lives only in IndexedDB; anything else comes from
       // the API layer, which serves its own cache first so a recipe already
       // opened once still cooks with no network.
-      this.recipe = this.recipeId.startsWith('my-')
+      const recipe = this.recipeId.startsWith('my-')
         ? await this.storage.myRecipes.get(this.recipeId)
         : await this.api.lookup(this.recipeId);
-      if (!this.recipe) throw new Error('Recipe not found.');
-      this.steps = this.recipe.steps.length ? this.recipe.steps : ['No steps for this recipe.'];
+      if (!recipe) throw new Error('Recipe not found.');
+      this.steps.set(recipe.steps.length ? recipe.steps : ['No steps for this recipe.']);
+      this.recipe.set(recipe);
     } catch (error) {
-      this.error = error instanceof Error ? error.message : 'Could not load this recipe.';
+      this.error.set(error instanceof Error ? error.message : 'Could not load this recipe.');
     }
   }
 
@@ -175,18 +186,12 @@ export class CookPage implements OnInit, OnDestroy {
     void this.feedback.keepAwake(false);
   }
 
-  /** Minutes mentioned in the current step, if any. */
-  get stepMinutes(): number | undefined {
-    const step = this.steps[this.stepIndex];
-    return step ? this.api.getStepDurationMinutes(step) : undefined;
-  }
-
   next(): void {
-    if (this.stepIndex < this.steps.length - 1) this.stepIndex++;
+    if (this.stepIndex() < this.steps().length - 1) this.stepIndex.update(index => index + 1);
   }
 
   previous(): void {
-    if (this.stepIndex > 0) this.stepIndex--;
+    if (this.stepIndex() > 0) this.stepIndex.update(index => index - 1);
   }
 
   onTouchStart(event: TouchEvent): void {
