@@ -60,8 +60,13 @@
 
 // Dark mode: same hues, lifted for contrast on a near-black kitchen-at-night
 // background. Ionic's dark.system.css supplies the rest.
+//
+// `body` is in every selector below on purpose: Ionic's dark palette sets some
+// of these on `.md body` / `.ios body`, which outranks a class on <html>, so
+// overriding :root alone leaves the stock colours in place.
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root,
+  body {
     --ion-color-primary: #6fc48c;
     --ion-color-primary-rgb: 111, 196, 140;
     --ion-color-primary-contrast: #06130b;
@@ -96,7 +101,8 @@ html.app-large-text {
 
 // High contrast: stronger text, visible borders on every surface, and thicker
 // focus outlines. Useful in a bright kitchen as well as for low vision.
-html.app-high-contrast {
+html.app-high-contrast,
+html.app-high-contrast body {
   --ion-text-color: #000000;
   --ion-text-color-rgb: 0, 0, 0;
   --ion-background-color: #ffffff;
@@ -114,7 +120,8 @@ html.app-high-contrast {
 }
 
 @media (prefers-color-scheme: dark) {
-  html.app-high-contrast {
+  html.app-high-contrast,
+  html.app-high-contrast body {
     --ion-text-color: #ffffff;
     --ion-text-color-rgb: 255, 255, 255;
     --ion-background-color: #000000;
