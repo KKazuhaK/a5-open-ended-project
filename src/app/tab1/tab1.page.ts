@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MealApiService } from '../services/meal-api.service';
 import { StorageService } from '../services/storage.service';
 import { RecipeSummary } from '../models/recipe';
@@ -10,56 +10,65 @@ import { RecipeSummary } from '../models/recipe';
   standalone: false,
 })
 export class Tab1Page implements OnInit {
-  ingredientQuery = '';
-  allIngredients: string[] = [];
-  fridge: string[] = [];
-  exactMatches: RecipeSummary[] = [];
-  closeMatches: RecipeSummary[] = [];
-  loading = false;
-  error = '';
+  private readonly api = inject(MealApiService);
+  private readonly storage = inject(StorageService);
 
-  constructor(private api: MealApiService, private storage: StorageService) {}
+  // Signals, not plain fields: the app runs without zone.js, so a value that
+  // arrives from an await has to tell the view about itself.
+  readonly ingredientQuery = signal('');
+  readonly allIngredients = signal<string[]>([]);
+  readonly fridge = signal<string[]>([]);
+  readonly exactMatches = signal<RecipeSummary[]>([]);
+  readonly closeMatches = signal<RecipeSummary[]>([]);
+  readonly loading = signal(false);
+  readonly error = signal('');
+
+  /** Autocomplete is limited to names TheMealDB actually indexes. */
+  readonly suggestions = computed(() => {
+    const query = this.ingredientQuery().trim().toLowerCase();
+    if (!query) return [];
+    const fridge = this.fridge();
+    return this.allIngredients()
+      .filter(name => name.toLowerCase().includes(query) && !fridge.includes(name))
+      .slice(0, 8);
+  });
+
+  readonly hasResults = computed(() => !!this.exactMatches().length || !!this.closeMatches().length);
 
   async ngOnInit(): Promise<void> {
-    [this.allIngredients, this.fridge] = await Promise.all([
+    const [allIngredients, fridge] = await Promise.all([
       this.api.listIngredients(),
       this.storage.fridge.list()
     ]);
-  }
-
-  get suggestions(): string[] {
-    const query = this.ingredientQuery.trim().toLowerCase();
-    if (!query) return [];
-    return this.allIngredients
-      .filter(name => name.toLowerCase().includes(query) && !this.fridge.includes(name))
-      .slice(0, 8);
+    this.allIngredients.set(allIngredients);
+    this.fridge.set(fridge);
   }
 
   async addIngredient(name: string): Promise<void> {
     const cleanName = name.trim();
-    if (!cleanName || !this.allIngredients.includes(cleanName)) return;
+    if (!cleanName || !this.allIngredients().includes(cleanName)) return;
     await this.storage.fridge.add(cleanName);
-    this.fridge = await this.storage.fridge.list();
-    this.ingredientQuery = '';
+    this.fridge.set(await this.storage.fridge.list());
+    this.ingredientQuery.set('');
   }
 
   async removeIngredient(name: string): Promise<void> {
     await this.storage.fridge.remove(name);
-    this.fridge = await this.storage.fridge.list();
+    this.fridge.set(await this.storage.fridge.list());
   }
 
   async findRecipes(): Promise<void> {
-    this.loading = true;
-    this.error = '';
+    this.loading.set(true);
+    this.error.set('');
     try {
-      const matches = await this.api.findByFridge(this.fridge);
-      this.exactMatches = matches.filter(item => item.matched === this.fridge.length);
-      this.closeMatches = matches.filter(item => item.matched !== this.fridge.length);
+      const fridge = this.fridge();
+      const matches = await this.api.findByFridge(fridge);
+      this.exactMatches.set(matches.filter(item => item.matched === fridge.length));
+      this.closeMatches.set(matches.filter(item => item.matched !== fridge.length));
     } catch (error) {
-      this.error = error instanceof Error ? error.message : 'Could not search recipes.';
+      this.error.set(error instanceof Error ? error.message : 'Could not search recipes.');
     } finally {
-      this.loading = false;
+      this.loading.set(false);
     }
   }
-
 }

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { StorageService } from '../services/storage.service';
 import { MyRecipe, Recipe } from '../models/recipe';
 
@@ -9,21 +9,25 @@ import { MyRecipe, Recipe } from '../models/recipe';
   standalone: false,
 })
 export class Tab3Page implements OnInit {
-  segment: 'favorites' | 'mine' = 'favorites';
-  favorites: Recipe[] = [];
-  myRecipes: MyRecipe[] = [];
+  private readonly storage = inject(StorageService);
 
-  constructor(private storage: StorageService) {}
+  // Signals: both lists are read from IndexedDB after the first render.
+  readonly segment = signal<'favorites' | 'mine'>('favorites');
+  readonly favorites = signal<Recipe[]>([]);
+  readonly myRecipes = signal<MyRecipe[]>([]);
 
   async ngOnInit(): Promise<void> {
     await this.load();
   }
 
+  /** Also re-run after a delete, so the list matches storage. */
   async load(): Promise<void> {
-    [this.favorites, this.myRecipes] = await Promise.all([
+    const [favorites, myRecipes] = await Promise.all([
       this.storage.favorites.list(),
       this.storage.myRecipes.list()
     ]);
+    this.favorites.set(favorites);
+    this.myRecipes.set(myRecipes);
   }
 
   async removeFavorite(recipe: Recipe): Promise<void> {
@@ -35,5 +39,4 @@ export class Tab3Page implements OnInit {
     await this.storage.myRecipes.remove(recipe.id);
     await this.load();
   }
-
 }

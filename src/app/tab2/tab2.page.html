@@ -1,13 +1,33 @@
 <app-header title="Discover"></app-header>
 
 <ion-content [fullscreen]="true">
-  <ion-searchbar [(ngModel)]="query" placeholder="Search by recipe name" (ionInput)="search()"></ion-searchbar>
+  <ion-searchbar
+    [ngModel]="query()"
+    (ngModelChange)="query.set($event)"
+    placeholder="Search by recipe name"
+    (ionInput)="search()">
+  </ion-searchbar>
+
   <ion-segment scrollable>
-    <ion-segment-button *ngFor="let category of categories" [value]="category" (click)="browse(category)">
-      <ion-label>{{ category }}</ion-label>
-    </ion-segment-button>
+    @for (category of categories(); track category) {
+      <ion-segment-button [value]="category" (click)="browse(category)">
+        <ion-label>{{ category }}</ion-label>
+      </ion-segment-button>
+    }
   </ion-segment>
-  <ion-spinner *ngIf="loading" name="crescent"></ion-spinner>
-  <app-recipe-card *ngFor="let recipe of recipes" [recipe]="recipe"></app-recipe-card>
-  <app-empty-state *ngIf="!loading && !recipes.length" title="Discover meals" message="Search a name or choose a category."></app-empty-state>
+
+  @if (loading()) {
+    <ion-spinner name="crescent" aria-label="Searching"></ion-spinner>
+  }
+
+  @for (recipe of recipes(); track recipe.id) {
+    <app-recipe-card [recipe]="recipe"></app-recipe-card>
+  }
+
+  @if (!loading() && !recipes().length) {
+    <app-empty-state
+      title="Discover meals"
+      message="Search a name or choose a category.">
+    </app-empty-state>
+  }
 </ion-content>
