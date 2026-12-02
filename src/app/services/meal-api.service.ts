@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { StorageService } from './storage.service';
 import { Recipe, RecipeSummary } from '../models/recipe';
 
@@ -16,7 +16,7 @@ interface MealDbMeal {
 export class MealApiService {
   private readonly baseUrl = 'https://www.themealdb.com/api/json/v1/1';
 
-  constructor(private storage: StorageService) {}
+  private readonly storage = inject(StorageService);
 
   async listIngredients(): Promise<string[]> {
     const data = await this.fetchJson<{ meals: Array<{ strIngredient: string }> }>(

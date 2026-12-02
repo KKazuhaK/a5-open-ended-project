@@ -1,5 +1,4 @@
 import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular/lazy';
 import { RouterModule } from '@angular/router';
 
@@ -10,19 +9,23 @@ import { RouterModule } from '@angular/router';
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [CommonModule, IonicModule, RouterModule],
+  imports: [IonicModule, RouterModule],
   template: `
     <ion-header [translucent]="true">
       <ion-toolbar>
-        <ion-buttons slot="start" *ngIf="backHref">
-          <ion-back-button [defaultHref]="backHref" text="Back"></ion-back-button>
-        </ion-buttons>
+        @if (backHref) {
+          <ion-buttons slot="start">
+            <ion-back-button [defaultHref]="backHref" text="Back"></ion-back-button>
+          </ion-buttons>
+        }
         <ion-title>{{ title }}</ion-title>
-        <ion-buttons slot="end" *ngIf="showSettings">
-          <ion-button routerLink="/settings" aria-label="Settings">
-            <ion-icon slot="icon-only" name="settings-outline" aria-hidden="true"></ion-icon>
-          </ion-button>
-        </ion-buttons>
+        @if (showSettings) {
+          <ion-buttons slot="end">
+            <ion-button routerLink="/settings" aria-label="Settings">
+              <ion-icon slot="icon-only" name="settings-outline" aria-hidden="true"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        }
       </ion-toolbar>
     </ion-header>
   `

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { SettingsService } from './services/settings.service';
 
 @Component({
@@ -8,9 +8,9 @@ import { SettingsService } from './services/settings.service';
   standalone: false,
 })
 export class AppComponent {
-  constructor(settings: SettingsService) {
+  constructor() {
     // Apply the saved large-text / high-contrast choices before the first page
     // paints, so the app never flashes the default sizing.
-    void settings.load();
+    void inject(SettingsService).load();
   }
 }

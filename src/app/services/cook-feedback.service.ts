@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import { Haptics, NotificationType } from '@capacitor/haptics';
 import { KeepAwake } from '@capacitor-community/keep-awake';
@@ -25,7 +25,7 @@ export class CookFeedbackService {
   private notificationsReady?: Promise<boolean>;
   private flashElement?: HTMLElement;
 
-  constructor(private settings: SettingsService) {}
+  private readonly settings = inject(SettingsService);
 
   private get isNative(): boolean {
     return Capacitor.isNativePlatform();

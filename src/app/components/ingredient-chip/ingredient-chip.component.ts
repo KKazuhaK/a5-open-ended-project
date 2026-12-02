@@ -1,15 +1,16 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { IonicModule } from '@ionic/angular/lazy';
 
 @Component({
   selector: 'app-ingredient-chip',
   standalone: true,
-  imports: [CommonModule, IonicModule],
+  imports: [IonicModule],
   template: `
     <ion-chip [color]="available ? 'success' : 'medium'">
       <ion-label>{{ name }}</ion-label>
-      <ion-icon *ngIf="removable" name="close-circle" (click)="remove.emit(name)"></ion-icon>
+      @if (removable) {
+        <ion-icon name="close-circle" (click)="remove.emit(name)"></ion-icon>
+      }
     </ion-chip>
   `
 })
