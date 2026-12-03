@@ -43,7 +43,7 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
       <div class="readout">
         <span class="clock">{{ display() }}</span>
-        <span class="caption">{{ done() ? 'Done' : running() ? 'Counting down' : 'Timer' }}</span>
+        <span class="caption">{{ done() ? 'Done' : running() ? 'Running' : 'Ready' }}</span>
       </div>
     </div>
 
@@ -56,6 +56,7 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
     <div class="controls">
       <ion-button
+        class="primary"
         expand="block"
         (click)="toggle()"
         [attr.aria-label]="running() ? 'Pause timer' : done() ? 'Start timer again' : 'Start timer'">
@@ -64,7 +65,6 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
       </ion-button>
       <ion-button
         fill="outline"
-        expand="block"
         (click)="reset()"
         [disabled]="!running() && remainingSeconds() === totalSeconds()"
         aria-label="Reset timer">
@@ -78,9 +78,9 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
       display: grid;
       place-items: center;
       position: relative;
-      margin: 8px auto 16px;
-      width: 160px;
-      height: 160px;
+      margin: 4px auto 12px;
+      width: 132px;
+      height: 132px;
     }
     .ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
     .ring-track {
@@ -99,17 +99,19 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
     .readout { display: grid; place-items: center; z-index: 1; }
     .clock {
       font-family: var(--app-font-display);
-      font-size: 2.3rem;
+      font-size: 1.9rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
     .caption {
-      font-size: 0.85rem;
+      font-size: 0.7rem;
       color: var(--ion-color-medium);
       text-transform: uppercase;
       letter-spacing: 0.06em;
+      white-space: nowrap;
     }
-    .controls { display: grid; gap: 8px; }
+    .controls { display: flex; gap: 8px; }
+    .controls .primary { flex: 1; }
     .sr-only {
       position: absolute;
       width: 1px;

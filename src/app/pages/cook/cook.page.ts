@@ -33,14 +33,19 @@ const SWIPE_THRESHOLD_PX = 60;
       [backHref]="'/recipe/' + recipeId"
       [showSettings]="false"></app-header>
 
+    <!--
+      scrollY="false": the page itself never scrolls, so the timer cannot be
+      pushed below the fold by a long instruction. Only the step text scrolls,
+      inside its own box.
+    -->
     <ion-content
       class="cook"
+      [scrollY]="false"
       (touchstart)="onTouchStart($event)"
       (touchend)="onTouchEnd($event)">
       @if (recipe(); as loaded) {
-        <ion-progress-bar [value]="progress()" aria-hidden="true"></ion-progress-bar>
-
         <div class="step-wrap">
+          <ion-progress-bar [value]="progress()" aria-hidden="true"></ion-progress-bar>
           <p class="counter">Step {{ stepIndex() + 1 }} of {{ steps().length }}</p>
 
           <!--
@@ -99,7 +104,23 @@ const SWIPE_THRESHOLD_PX = 60;
     }
   `,
   styles: [`
-    .step-wrap { padding: 20px 20px 32px; }
+    /* Fills the content box exactly: the step text takes what is left and
+       scrolls inside itself, so the timer keeps its place on screen. */
+    .step-wrap {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding: 0 20px 12px;
+      box-sizing: border-box;
+    }
+    .step-wrap ion-progress-bar { margin: 0 -20px; flex: 0 0 auto; }
+    .step {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    app-step-timer { flex: 0 0 auto; }
     .counter {
       font-size: 0.9rem;
       letter-spacing: 0.08em;
@@ -111,7 +132,7 @@ const SWIPE_THRESHOLD_PX = 60;
     .step p {
       font-size: 1.45rem;
       line-height: 1.5;
-      margin: 0 0 24px;
+      margin: 0 0 16px;
     }
     .nav {
       display: flex;
