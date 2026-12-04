@@ -43,7 +43,7 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
       <div class="readout">
         <span class="clock">{{ display() }}</span>
-        <span class="caption">{{ done() ? 'Done' : running() ? 'Running' : 'Ready' }}</span>
+        <span class="caption">{{ done() ? 'Done' : running() ? 'Running' : paused() ? 'Paused' : 'Ready' }}</span>
       </div>
     </div>
 
@@ -59,9 +59,9 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
         class="primary"
         expand="block"
         (click)="toggle()"
-        [attr.aria-label]="running() ? 'Pause timer' : done() ? 'Start again, ' + totalLabel() + ' timer' : 'Start ' + totalLabel() + ' timer'">
+        [attr.aria-label]="primaryLabel()">
         <ion-icon slot="start" [name]="running() ? 'pause' : 'play'" aria-hidden="true"></ion-icon>
-        {{ running() ? 'Pause' : done() ? 'Start again' : 'Start ' + totalLabel() + ' timer' }}
+        {{ primaryText() }}
       </ion-button>
       <ion-button
         fill="outline"
@@ -177,6 +177,26 @@ export class StepTimerComponent implements OnChanges, OnDestroy {
     return total >= 1 ? `${total} min` : `${this.totalSeconds()} sec`;
   });
 
+  /** Stopped part-way: the next press carries on from the time left. */
+  readonly paused = computed(
+    () => !this.running() && !this.done() && this.remainingSeconds() < this.totalSeconds()
+  );
+
+  readonly primaryText = computed(() => {
+    if (this.running()) return 'Pause';
+    if (this.done()) return 'Start again';
+    if (this.paused()) return 'Resume';
+    return `Start ${this.totalLabel()} timer`;
+  });
+
+  /** Starts with the visible text, so voice control can name the button by what it shows. */
+  readonly primaryLabel = computed(() => {
+    if (this.running()) return 'Pause timer';
+    if (this.done()) return `Start again, ${this.totalLabel()} timer`;
+    if (this.paused()) return `Resume timer, ${this.display()} left`;
+    return `Start ${this.totalLabel()} timer`;
+  });
+
   readonly dashOffset = computed(() => {
     const total = this.totalSeconds();
     const progress = total ? this.remainingSeconds() / total : 0;
@@ -189,10 +209,11 @@ export class StepTimerComponent implements OnChanges, OnDestroy {
 
   private async start(): Promise<void> {
     if (this.done()) this.hardReset();
+    const resuming = this.paused();
     this.running.set(true);
     this.done.set(false);
     this.endsAt = Date.now() + this.remainingSeconds() * 1000;
-    this.announcement.set(`Timer started, ${this.display()}.`);
+    this.announcement.set(`Timer ${resuming ? 'resumed' : 'started'}, ${this.display()}.`);
     // Count down at once: on the first timer, scheduling waits for the user to
     // answer the notification permission prompt, and the clock must not stand
     // still behind it.
@@ -211,6 +232,8 @@ export class StepTimerComponent implements OnChanges, OnDestroy {
   }
 
   private pause(): void {
+    // Keep the exact time left, not the last tick's (up to 250 ms old).
+    if (this.endsAt) this.remainingSeconds.set(Math.max(0, (this.endsAt - Date.now()) / 1000));
     this.stopTicking();
     this.running.set(false);
     this.announcement.set(`Timer paused at ${this.display()}.`);
