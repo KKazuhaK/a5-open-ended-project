@@ -1,14 +1,16 @@
 <app-header title="Discover"></app-header>
 
 <ion-content [fullscreen]="true">
+  <!-- debounce: wait for a pause in typing instead of one request per key. -->
   <ion-searchbar
     [ngModel]="query()"
     (ngModelChange)="query.set($event)"
+    [debounce]="400"
     placeholder="Search by recipe name"
     (ionInput)="search()">
   </ion-searchbar>
 
-  <ion-segment scrollable>
+  <ion-segment scrollable [value]="activeCategory()">
     @for (category of categories(); track category) {
       <ion-segment-button [value]="category" (click)="browse(category)">
         <ion-label>{{ category }}</ion-label>
@@ -17,7 +19,9 @@
   </ion-segment>
 
   @if (loading()) {
-    <ion-spinner name="crescent" aria-label="Searching"></ion-spinner>
+    <div class="loading">
+      <ion-spinner name="crescent" aria-label="Searching"></ion-spinner>
+    </div>
   }
 
   @for (recipe of recipes(); track recipe.id) {
@@ -26,8 +30,8 @@
 
   @if (!loading() && !recipes().length) {
     <app-empty-state
-      title="Discover meals"
-      message="Search a name or choose a category.">
+      [title]="query().trim() ? 'No matches' : 'Discover meals'"
+      [message]="query().trim() ? 'Try another name, or choose a category.' : 'Search a name or choose a category.'">
     </app-empty-state>
   }
 </ion-content>
