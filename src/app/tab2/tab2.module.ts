@@ -4,7 +4,6 @@ import { AppHeaderComponent } from '../components/app-header/app-header.componen
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Tab2Page } from './tab2.page';
-import { ExploreContainerComponentModule } from '../explore-container/explore-container.module';
 
 import { Tab2PageRoutingModule } from './tab2-routing.module';
 import { RecipeCardComponent } from '../components/recipe-card/recipe-card.component';
@@ -16,7 +15,6 @@ import { EmptyStateComponent } from '../components/empty-state/empty-state.compo
     IonicModule,
     CommonModule,
     FormsModule,
-    ExploreContainerComponentModule,
     Tab2PageRoutingModule,
     RecipeCardComponent,
     EmptyStateComponent
