@@ -1,0 +1,15 @@
+.entry {
+  position: relative;
+}
+
+// Pinned to the card's top-right corner; the card keeps its own tap target.
+.remove {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  z-index: 2;
+  min-height: 44px;
+  --border-radius: 50%;
+  --padding-start: 10px;
+  --padding-end: 10px;
+}

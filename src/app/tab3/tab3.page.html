@@ -8,7 +8,20 @@
 
   @if (segment() === 'favorites') {
     @for (recipe of favorites(); track recipe.id) {
-      <app-recipe-card [recipe]="recipe"></app-recipe-card>
+      <!-- The remove button sits on top of the card, not inside it, so a tap
+           on it never also opens the recipe. -->
+      <div class="entry">
+        <app-recipe-card [recipe]="recipe"></app-recipe-card>
+        <ion-button
+          class="remove"
+          fill="solid"
+          color="light"
+          size="small"
+          (click)="removeFavorite(recipe)"
+          [attr.aria-label]="'Remove ' + recipe.title + ' from favorites'">
+          <ion-icon slot="icon-only" name="trash-outline" aria-hidden="true"></ion-icon>
+        </ion-button>
+      </div>
     }
     @if (!favorites().length) {
       <app-empty-state
@@ -18,12 +31,23 @@
     }
   } @else {
     @for (recipe of myRecipes(); track recipe.id) {
-      <ion-card [routerLink]="['/mine/edit', recipe.id]" button>
-        <ion-card-header>
-          <ion-card-title>{{ recipe.title }}</ion-card-title>
-          <ion-card-subtitle>{{ recipe.rating }} / 5</ion-card-subtitle>
-        </ion-card-header>
-      </ion-card>
+      <div class="entry">
+        <ion-card [routerLink]="['/mine/edit', recipe.id]" button>
+          <ion-card-header>
+            <ion-card-title>{{ recipe.title }}</ion-card-title>
+            <ion-card-subtitle>{{ recipe.rating }} / 5</ion-card-subtitle>
+          </ion-card-header>
+        </ion-card>
+        <ion-button
+          class="remove"
+          fill="solid"
+          color="light"
+          size="small"
+          (click)="removeMine(recipe)"
+          [attr.aria-label]="'Delete your version of ' + recipe.title">
+          <ion-icon slot="icon-only" name="trash-outline" aria-hidden="true"></ion-icon>
+        </ion-button>
+      </div>
     }
     @if (!myRecipes().length) {
       <app-empty-state
