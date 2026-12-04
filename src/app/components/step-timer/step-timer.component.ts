@@ -59,7 +59,7 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
         class="primary"
         expand="block"
         (click)="toggle()"
-        [attr.aria-label]="running() ? 'Pause timer' : done() ? 'Start timer again' : 'Start timer'">
+        [attr.aria-label]="running() ? 'Pause timer' : done() ? 'Start again, ' + totalLabel() + ' timer' : 'Start ' + totalLabel() + ' timer'">
         <ion-icon slot="start" [name]="running() ? 'pause' : 'play'" aria-hidden="true"></ion-icon>
         {{ running() ? 'Pause' : done() ? 'Start again' : 'Start ' + totalLabel() + ' timer' }}
       </ion-button>
