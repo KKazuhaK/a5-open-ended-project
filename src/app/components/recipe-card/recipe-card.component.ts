@@ -17,7 +17,17 @@ import { RecipeSummary } from '../../models/recipe';
         }
       </ion-card-header>
     </ion-card>
-  `
+  `,
+  styles: [`
+    /* Same crop for every thumbnail, whatever its source size, so a list of
+       cards keeps an even rhythm. */
+    img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+    }
+  `]
 })
 export class RecipeCardComponent {
   @Input({ required: true }) recipe!: RecipeSummary;

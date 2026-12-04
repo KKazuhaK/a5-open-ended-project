@@ -1,0 +1,35 @@
+// Autocomplete suggestions and fridge chips wrap onto as many rows as they
+// need, aligned with the searchbar above them.
+.suggestions,
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 16px;
+}
+
+.suggestions {
+  margin-bottom: 8px;
+
+  ion-button {
+    margin: 0;
+  }
+}
+
+.chips:not(:empty) {
+  margin-bottom: 4px;
+}
+
+.find-button {
+  margin: 8px 16px 4px;
+}
+
+ion-text p {
+  padding: 0 16px;
+}
+
+// Result groups: the heading lines up with the cards' inner edge.
+section h2 {
+  margin: 20px 16px 4px;
+  font-size: 1.2rem;
+}
