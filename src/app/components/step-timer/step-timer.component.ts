@@ -149,11 +149,19 @@ export class StepTimerComponent implements OnChanges, OnDestroy {
   private warnedOneMinute = false;
 
   ngOnChanges(changes: SimpleChanges): void {
+    // The same component is reused when the cook moves between two timed
+    // steps: drop the notification queued for the step being left.
+    const previousStep = changes['stepIndex']?.previousValue as number | undefined;
+    if (previousStep !== undefined && previousStep !== this.stepIndex) {
+      void this.feedback.cancelTimerEnd(previousStep);
+    }
     if (changes['minutes'] || changes['stepIndex']) this.hardReset();
   }
 
   ngOnDestroy(): void {
     this.stopTicking();
+    // Marks the timer stopped, so a schedule call still pending cancels itself.
+    this.running.set(false);
     void this.feedback.cancelTimerEnd(this.stepIndex);
   }
 
@@ -185,9 +193,21 @@ export class StepTimerComponent implements OnChanges, OnDestroy {
     this.done.set(false);
     this.endsAt = Date.now() + this.remainingSeconds() * 1000;
     this.announcement.set(`Timer started, ${this.display()}.`);
-    // Also alert from the background / lock screen.
-    await this.feedback.scheduleTimerEnd(this.stepIndex, new Date(this.endsAt));
+    // Count down at once: on the first timer, scheduling waits for the user to
+    // answer the notification permission prompt, and the clock must not stand
+    // still behind it.
     this.startTicking();
+
+    // Also alert from the background / lock screen.
+    const stepIndex = this.stepIndex;
+    await this.feedback.scheduleTimerEnd(stepIndex, new Date(this.endsAt));
+    // While that was pending the timer may have been paused, reset, finished,
+    // moved to another step or destroyed. Keep the notification only if a
+    // timer is still running on this step: that is either this run, or a newer
+    // one whose own schedule call (same id, queued after this one) replaces it.
+    if (!this.running() || this.stepIndex !== stepIndex) {
+      void this.feedback.cancelTimerEnd(stepIndex);
+    }
   }
 
   private pause(): void {
