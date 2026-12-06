@@ -1,3 +1,10 @@
+// Inset like the cards below it (ion-card margin is 16px at the sides), so
+// the switch does not run into the screen edges.
+ion-segment {
+  width: auto;
+  margin: 12px 16px 0;
+}
+
 .entry {
   position: relative;
 }
