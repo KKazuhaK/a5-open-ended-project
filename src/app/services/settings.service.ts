@@ -36,10 +36,14 @@ export class SettingsService {
     return this.settings$.value;
   }
 
-  /** Reads stored settings once and applies them to the document. */
+  /**
+   * Reads stored settings once and applies them to the document. Resolves to
+   * the current settings, not the startup read: later set() calls change them.
+   */
   async load(): Promise<Settings> {
     this.loaded ??= this.readFromStorage();
-    return await this.loaded;
+    await this.loaded;
+    return this.settings$.value;
   }
 
   async get(): Promise<Settings> {
@@ -47,7 +51,9 @@ export class SettingsService {
   }
 
   async set(patch: Partial<Settings>): Promise<Settings> {
-    const next: Settings = { ...(await this.load()), ...patch };
+    await this.load();
+    // Read after the await, so two set() calls in a row both keep their change.
+    const next: Settings = { ...this.settings$.value, ...patch };
     this.settings$.next(next);
     this.apply(next);
     await Preferences.set({ key: STORAGE_KEY, value: JSON.stringify(next) });
