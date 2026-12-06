@@ -72,3 +72,6 @@ Thumbs.db
 # Capacitor build output
 /www
 /ios/App/Pods
+
+# Demo video: submitted separately, too large for the repo
+/demo*.mp4
