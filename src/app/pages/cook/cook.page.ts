@@ -113,7 +113,14 @@ const SWIPE_THRESHOLD_PX = 60;
       padding: 0 20px 12px;
       box-sizing: border-box;
     }
-    .step-wrap ion-progress-bar { margin: 0 -20px; flex: 0 0 auto; }
+    /* Runs edge to edge across the wrap's 20px side padding. Ionic sets
+       width: 100% on the bar, so the width must grow by the same 40px or the
+       negative margins only shift it left and the right end stops short. */
+    .step-wrap ion-progress-bar {
+      margin: 0 -20px;
+      width: calc(100% + 40px);
+      flex: 0 0 auto;
+    }
     .step {
       flex: 1 1 auto;
       min-height: 0;
