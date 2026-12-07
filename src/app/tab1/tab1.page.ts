@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { MealApiService } from '../services/meal-api.service';
 import { StorageService } from '../services/storage.service';
 import { RecipeSummary } from '../models/recipe';
@@ -12,6 +12,7 @@ import { RecipeSummary } from '../models/recipe';
 export class Tab1Page implements OnInit {
   private readonly api = inject(MealApiService);
   private readonly storage = inject(StorageService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   // Signals, not plain fields: the app runs without zone.js, so a value that
   // arrives from an await has to tell the view about itself.
@@ -53,8 +54,20 @@ export class Tab1Page implements OnInit {
   }
 
   async removeIngredient(name: string): Promise<void> {
+    // Removing a chip destroys the focused element. For keyboard and
+    // VoiceOver users, move focus to the chip that takes its place (or the
+    // search field once the fridge is empty) instead of losing it to <body>.
+    const removedFocus = !!document.activeElement?.closest('app-ingredient-chip');
+    const index = this.fridge().indexOf(name);
     await this.storage.fridge.remove(name);
     this.fridge.set(await this.storage.fridge.list());
+    if (!removedFocus) return;
+    setTimeout(() => {
+      const chips = this.host.nativeElement.querySelectorAll<HTMLElement>('app-ingredient-chip ion-chip');
+      const next = chips[Math.min(index, chips.length - 1)];
+      if (next) next.focus();
+      else void this.host.nativeElement.querySelector<HTMLIonSearchbarElement>('ion-searchbar')?.setFocus();
+    });
   }
 
   async findRecipes(): Promise<void> {

@@ -75,7 +75,7 @@ ion-button {
 }
 
 ion-button[size='small'] {
-  min-height: 40px;
+  min-height: 44px;
   --border-radius: var(--app-radius-sm);
 }
 
@@ -100,8 +100,31 @@ ion-item {
 
 ion-chip {
   border-radius: var(--app-radius-md);
-  min-height: 40px;
+  min-height: 44px;
   font-weight: 500;
+}
+
+/* Ionic's iOS segment buttons are 28px tall; raise them to the 44pt minimum. */
+ion-segment-button {
+  min-height: 44px;
+}
+
+/* Ionic's iOS search field is 36px with a 30px-wide clear button; the
+   doubled classes outrank its scoped styles to reach the 44pt minimum. */
+ion-searchbar .searchbar-input-container.searchbar-input-container {
+  min-height: 44px;
+}
+ion-searchbar .searchbar-clear-button.searchbar-clear-button {
+  width: 44px;
+}
+/* Pad the text by the same 44px so typing never runs under the button. */
+ion-searchbar.ios.searchbar-has-value.searchbar-should-show-clear .searchbar-input.searchbar-input {
+  padding-inline-end: 44px;
+}
+
+/* The rating slider's track area is 42px in iOS mode. */
+ion-range {
+  --height: 44px;
 }
 
 ion-searchbar {

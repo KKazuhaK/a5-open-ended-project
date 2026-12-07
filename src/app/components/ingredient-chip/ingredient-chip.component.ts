@@ -6,12 +6,27 @@ import { IonicModule } from '@ionic/angular/lazy';
   standalone: true,
   imports: [IonicModule],
   template: `
-    <ion-chip [color]="available ? 'success' : 'medium'">
-      <ion-label>{{ name }}</ion-label>
-      @if (removable) {
-        <ion-icon name="close-circle" (click)="remove.emit(name)"></ion-icon>
-      }
-    </ion-chip>
+    <!--
+      A removable chip is one button as a whole: the small close icon alone
+      would be a 20px target with no name for screen readers or keyboard.
+    -->
+    @if (removable) {
+      <ion-chip
+        [color]="available ? 'success' : 'medium'"
+        role="button"
+        tabindex="0"
+        [attr.aria-label]="'Remove ' + name"
+        (click)="remove.emit(name)"
+        (keydown.enter)="remove.emit(name)"
+        (keydown.space)="$event.preventDefault(); remove.emit(name)">
+        <ion-label>{{ name }}</ion-label>
+        <ion-icon name="close-circle" aria-hidden="true"></ion-icon>
+      </ion-chip>
+    } @else {
+      <ion-chip [color]="available ? 'success' : 'medium'">
+        <ion-label>{{ name }}</ion-label>
+      </ion-chip>
+    }
   `
 })
 export class IngredientChipComponent {

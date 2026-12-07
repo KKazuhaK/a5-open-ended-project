@@ -19,7 +19,7 @@ To run it as an iOS app (needed for the timer notifications): `npx ionic build`,
 
 3. How long, in hours, did it take you to complete this assignment?
 
-TBD
+About 14 hours in total.
 
 4. What online resources did you consult when completing this assignment? List specific URLs, and cite example queries given to any AI tools.
 
@@ -32,7 +32,11 @@ TBD
 - Web Audio API and Screen Wake Lock API on MDN: https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API, https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API
 - Fraunces font: https://fonts.google.com/specimen/Fraunces
 
-AI tools: TBD
+AI tools: We used Claude to plan the project and split the work between us, to set up Xcode and the iOS Simulator for the demo, and to help debug and review code. Example queries:
+
+- "Split this assignment's requirements into two parts we can build separately, with shared data interfaces"
+- "How do I run a Capacitor app in the iOS Simulator and get local notifications working?"
+- "The progress bar on the cooking page stops short of the right edge — why?"
 
 5. What classmates or other individuals did you consult as part of this assignment? What did you discuss?
 
@@ -42,7 +46,7 @@ No one outside our pair. Kazuha Mo and Wanke Hou agreed on the shared data inter
 ### Overall
 6. How many assignment points do you believe you completed (replace the *'s with your numbers)?
 
-10/10
+12/10
 - 1/1 Styling
 - 1/1 Re-used Component
 - 1/1 Multiple pages
@@ -54,7 +58,7 @@ No one outside our pair. Kazuha Mo and Wanke Hou agreed on the shared data inter
 ### Part 1: Styling
 7. In a couple of sentences, describe what **styling** you applied to your app to differentiate it from your framework's default components. Make sure to point out your colors, font, and other CSS property.
 
-The app replaces Ionic's default blue look with a kitchen palette set globally in `src/theme/variables.scss`: basil green (`#2f7d4f`) for primary actions, tomato red (`#d9502f`) for timers, missing ingredients and destructive actions, and a warm cream background (`#fdf8f0`), with a matching dark palette. Titles, card titles and the timer clock use Fraunces, a cookbook-style serif loaded from Google Fonts, while body text stays on the system font so long instructions are easy to read. Beyond colour and font, `src/global.scss` reshapes the stock components: large border radii (10/18/26 px) and soft shadows on cards, buttons and chips, 56 px minimum tap targets on buttons and list items, a taller tab bar, and a visible tomato-red focus outline on every control.
+The app replaces Ionic's default blue look with a kitchen palette set globally in `src/theme/variables.scss`: basil green (`#2f7d4f`) for primary actions, tomato red (`#d9502f`) for timers, missing ingredients and destructive actions, and a warm cream background (`#fdf8f0`), with a matching dark palette. Titles, card titles and the timer clock use Fraunces, a cookbook-style serif loaded from Google Fonts, while body text stays on the system font so long instructions are easy to read. Beyond colour and font, `src/global.scss` reshapes the stock components: large border radii (10/18/26 px) and soft shadows on cards, buttons and chips, 56 px minimum tap targets on main buttons and list items, at least 44 px on every smaller control (chips, search fields, toolbar and segment buttons), a taller tab bar, and a visible tomato-red focus outline on every control.
 
 ### Part 2: Basic features
 In a couple of sentences each, describe your app's ...
@@ -87,6 +91,6 @@ We implemented all three advanced features, each around one question: "what can 
 
 We built for two principles.
 
-**User experience design (Apple HIG).** A cooking app is used in the worst conditions for a phone: wet or greasy hands, the phone a metre away on the counter, and attention on the stove. Following the HIG guidance on hit targets and focus, every button and list row is at least 56 px tall, Cook mode shows one step at a time in large type, and Back / Next are full-width buttons at the bottom of the screen where a thumb or knuckle can reach them. The page itself never scrolls, so the timer can't be pushed off screen by a long instruction, and the screen is kept awake so you never need to unlock it mid-recipe. Notification permission is asked only when the first timer starts, when the reason is obvious.
+**User experience design (Apple HIG).** A cooking app is used in the worst conditions for a phone: wet or greasy hands, the phone a metre away on the counter, and attention on the stove. Following the HIG guidance on hit targets and focus, main buttons and list rows are at least 56 px tall and every smaller control is at least 44 px (the HIG minimum). Cook mode shows one step at a time in large type, and Back / Next are full-width buttons at the bottom of the screen where a thumb or knuckle can reach them. The page itself never scrolls, so the timer can't be pushed off screen by a long instruction, and the screen is kept awake so you never need to unlock it mid-recipe. Notification permission is asked only when the first timer starts, when the reason is obvious.
 
 **Accessibility (screen readers and low vision).** Cook mode is designed to work with screen readers, and we tested it with macOS VoiceOver in Safari (`ionic serve`), since the iOS Simulator has no VoiceOver. The current step is a polite live region, so moving to the next step reads "Step 3 of 8: …" without the user searching for it. The timer announces only when it starts, pauses, has one minute left and finishes (assertively); it never reads the clock every second, which would talk over everything else. Swiping is only a shortcut: VoiceOver uses single-finger swipes to move focus, so the visible Back / Next buttons are always the main control. All icon buttons have labels and decorative icons are hidden from screen readers. A finished timer is signalled by sound, vibration and a visual flash together, so deaf or hard-of-hearing users, and anyone whose ringer switch is off, still get the alert. Settings offers a large-text mode (scales every rem-based size from the root) and a high-contrast mode (black-on-white text, borders on every surface and thicker focus outlines), stored with Preferences, and the app respects the system dark mode and reduce-motion settings.

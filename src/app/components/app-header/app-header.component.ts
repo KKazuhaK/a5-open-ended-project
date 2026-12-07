@@ -21,14 +21,19 @@ import { RouterModule } from '@angular/router';
         <ion-title>{{ title }}</ion-title>
         @if (showSettings) {
           <ion-buttons slot="end">
-            <ion-button routerLink="/settings" aria-label="Settings">
+            <ion-button class="header-action" routerLink="/settings" aria-label="Settings">
               <ion-icon slot="icon-only" name="settings-outline" aria-hidden="true"></ion-icon>
             </ion-button>
           </ion-buttons>
         }
       </ion-toolbar>
     </ion-header>
-  `
+  `,
+  styles: [`
+    /* Ionic shrinks toolbar buttons to 32px; keep them at the 44pt HIG minimum. */
+    ion-back-button { --min-height: 44px; }
+    ion-buttons ion-button.header-action { min-height: 44px; min-width: 44px; }
+  `]
 })
 export class AppHeaderComponent {
   /** Text shown in the toolbar. */
